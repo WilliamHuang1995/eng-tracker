@@ -538,7 +538,8 @@
               <th onclick="sortBy('churnScore')" title="% of files you authored that were modified by another person within 30 days of your merge">Churn Score ⓘ</th>
               <th onclick="sortBy('avgMergeTimeHours')">Avg Merge Time</th>
               <th onclick="sortBy('minMergeTimeHours')">Fastest Merge</th>
-              <th onclick="sortBy('commentsOnOthers')">Comments on Others</th>
+              <th onclick="sortBy('commentsOnOthers')" title="Comments on others' PRs / distinct PRs those comments span">Comments on Others ⓘ</th>
+              <th onclick="sortBy('prsReviewed')">Total PRs Reviewed</th>
               <th onclick="sortBy('weeklyCommentAvg')">Comments / Week</th>
               <th onclick="sortBy('approvalsTotal')">Approvals</th>
               <th onclick="sortBy('approvalsWithoutComments')">Silent Approvals ⓘ</th>
@@ -988,7 +989,8 @@ async function exportSnapshot() {
               <th onclick="sortBy('churnScore')" title="% of files you authored that were modified by another person within 30 days of your merge">Churn Score \u24d8</th>
               <th onclick="sortBy('avgMergeTimeHours')">Avg Merge Time</th>
               <th onclick="sortBy('minMergeTimeHours')">Fastest Merge</th>
-              <th onclick="sortBy('commentsOnOthers')">Comments on Others</th>
+              <th onclick="sortBy('commentsOnOthers')" title="Comments on others' PRs / distinct PRs those comments span">Comments on Others \u24d8</th>
+              <th onclick="sortBy('prsReviewed')">Total PRs Reviewed</th>
               <th onclick="sortBy('weeklyCommentAvg')">Comments / Week</th>
               <th onclick="sortBy('approvalsTotal')">Approvals</th>
               <th onclick="sortBy('approvalsWithoutComments')">Silent Approvals \u24d8</th>
@@ -1130,6 +1132,8 @@ function buildAIReviewPrompt(data) {
       minMergeTimeHours: s.minMergeTimeHours,
       commentsOnOthers: s.commentsOnOthers,
       weeklyCommentAvg: s.weeklyCommentAvg,
+      prsCommentedOn: s.prsCommentedOn,
+      prsReviewed: s.prsReviewed,
       approvalsTotal: s.approvalsTotal,
       approvalsWithoutComments: s.approvalsWithoutComments,
     })),
@@ -1419,7 +1423,8 @@ function renderTable(stats) {
       <td>${churnScoreBadge(u.churnScore)}</td>
       <td>${mergeBadgeHtml(u.avgMergeTimeHours)}</td>
       <td>${u.minMergeTimeHours !== null ? `<span style="color:var(--green)">${formatHours(u.minMergeTimeHours)}</span>` : '<span class="na">—</span>'}</td>
-      <td><strong>${u.commentsOnOthers}</strong></td>
+      <td title="${u.commentsOnOthers} comments across ${u.prsCommentedOn} distinct PR${u.prsCommentedOn === 1 ? '' : 's'}"><strong>${u.commentsOnOthers}</strong><span class="na"> / ${u.prsCommentedOn}</span></td>
+      <td>${u.prsReviewed > 0 ? u.prsReviewed : '<span class="na">—</span>'}</td>
       <td>${commentBadge(u.weeklyCommentAvg)}</td>
       <td>${u.approvalsTotal > 0 ? u.approvalsTotal : '<span class="na">—</span>'}</td>
       <td>${silentHtml(u.approvalsTotal, u.approvalsWithoutComments)}</td>
@@ -1434,7 +1439,7 @@ function renderTable(stats) {
                  null,             // Lines ± — non-sortable display
                  'churnScore',
                  'avgMergeTimeHours','minMergeTimeHours',
-                 'commentsOnOthers','weeklyCommentAvg',
+                 'commentsOnOthers','prsReviewed','weeklyCommentAvg',
                  'approvalsTotal','approvalsWithoutComments'];
   document.querySelectorAll('#engTable th').forEach((th, i) => {
     th.classList.remove('sort-asc','sort-desc');

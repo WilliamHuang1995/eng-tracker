@@ -448,6 +448,8 @@ app.get('/api/stats', async (req, res) => {
           mergeTimes: [],
           commentsOnOthers: 0,
           weeklyComments: {},
+          commentedPRs: new Set(),
+          reviewedPRs: new Set(),
           approvalsTotal: 0,
           approvalsWithoutComments: 0,
           totalAdditions: 0,
@@ -500,6 +502,8 @@ app.get('/api/stats', async (req, res) => {
 
         const u = getUser(commenter, comment.author_avatar_url);
         u.commentsOnOthers++;
+        u.commentedPRs.add(pr.id);
+        u.reviewedPRs.add(pr.id);
 
         const cwk = getWeekStart(comment.created_at);
         u.weeklyComments[cwk] = (u.weeklyComments[cwk] || 0) + 1;
@@ -509,9 +513,11 @@ app.get('/api/stats', async (req, res) => {
       for (const review of prReviews) {
         const reviewer = review.reviewer_login;
         if (!reviewer || reviewer === author || reviewer === 'ghost') continue;
-        if (review.state !== 'APPROVED') continue;
 
         const u = getUser(reviewer, review.reviewer_avatar_url);
+        u.reviewedPRs.add(pr.id);
+        if (review.state !== 'APPROVED') continue;
+
         u.approvalsTotal++;
         if (!commentersOnPR.has(reviewer)) {
           u.approvalsWithoutComments++;
@@ -556,6 +562,8 @@ app.get('/api/stats', async (req, res) => {
           commentsOnOthers: u.commentsOnOthers,
           weeklyCommentAvg: parseFloat((u.commentsOnOthers / weeksNum).toFixed(1)),
           weeklyComments: u.weeklyComments,
+          prsCommentedOn: u.commentedPRs.size,
+          prsReviewed: u.reviewedPRs.size,
           approvalsTotal: u.approvalsTotal,
           approvalsWithoutComments: u.approvalsWithoutComments,
         };
